@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>akro.voice | تحويل الصوت إلى نص</title>
+
+    <!-- SEO Meta Tags -->
+    <meta name="description" content="akro.voice - حوّل صوتك إلى نص مكتوب بدقة عالية وفوراً عبر المتصفح مع دعم كامل للغتين العربية والإنجليزية. Real-time browser-based Speech-to-Text converter supporting Arabic and English.">
+    <meta name="keywords" content="akro.voice, تحويل الصوت إلى نص, speech to text, إملاء صوتي, voice to text arabic, transcription, Web Speech API, by.akram_al_salem">
+    <meta name="author" content="by.akram_al_salem">
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="akro.voice | تحويل الصوت إلى نص">
+    <meta property="og:description" content="حوّل صوتك إلى نص مكتوب بدقة عالية وفوراً مع دعم كامل للغتين العربية والإنجليزية. Convert your voice to text instantly in Arabic & English.">
+    <meta property="og:image" content="thumbnail.png">
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="akro.voice | تحويل الصوت إلى نص">
+    <meta name="twitter:description" content="حوّل صوتك إلى نص مكتوب بدقة عالية وفوراً مع دعم كامل للغتين العربية والإنجليزية. Convert your voice to text instantly in Arabic & English.">
+    <meta name="twitter:image" content="thumbnail.png">
+    
+    <!-- Google Fonts: Cairo (Arabic) & Inter (English) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        arabic: ['Cairo', 'sans-serif'],
+                        english: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            200: '#c7d2fe',
+                            300: '#a5b4fc',
+                            400: '#818cf8',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                            800: '#3730a3',
+                            900: '#312e81',
+                        },
+                        emerald: {
+                            450: '#10b981',
+                        }
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'wave': 'wave 1.2s ease-in-out infinite',
+                    },
+                    keyframes: {
+                        wave: {
+                            '0%, 100%': { height: '8px' },
+                            '50%': { height: '28px' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom scrollbar for clean UI */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(99, 102, 241, 0.2);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(99, 102, 241, 0.4);
+        }
+        
+        /* Font switching based on direction */
+        html[dir="rtl"] body { font-family: 'Cairo', sans-serif; }
+        html[dir="ltr"] body { font-family: 'Inter', sans-serif; }
+
+        /* Recording Pulse Ring */
+        @keyframes ring-pulse {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.5); }
+            70% { transform: scale(1); box-shadow: 0 0 0 18px rgba(239, 68, 68, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+        .recording-active {
+            animation: ring-pulse 1.8s infinite;
+        }
+
+        /* Drag and drop overlay highlight */
+        .drag-over {
+            border-color: #6366f1 !important;
+            background-color: rgba(99, 102, 241, 0.08) !important;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-300 selection:bg-brand-500 selection:text-white">
+
+    <!-- Header -->
+    <header class="sticky top-0 z-30 w-full backdrop-blur-md bg-white/80 dark:bg-slate-900/80 border-b border-slate-200/80 dark:border-slate-800/80 transition-colors duration-300">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+            <!-- Logo -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-500 to-emerald-500 flex items-center justify-center shadow-lg shadow-brand-500/20 text-white">
+                    <!-- Custom Sound Wave / Mic SVG -->
+                    <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path>
+                        <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                        <line x1="12" x2="12" y1="19" y2="22"></line>
+                    </svg>
+                </div>
+                <div class="flex flex-col">
+                    <span class="font-bold text-xl tracking-tight leading-none bg-gradient-to-r from-brand-600 to-emerald-600 dark:from-brand-400 dark:to-emerald-400 bg-clip-text text-transparent font-english">akro.voice</span>
+                    <div class="flex items-center gap-1.5 mt-0.5">
+                        <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400" data-i18n="tagline">تحويل الصوت إلى نص</span>
+                        <span class="text-[10px] font-semibold text-brand-600/80 dark:text-brand-400/80 font-english px-1.5 py-0.2 rounded-md bg-brand-50 dark:bg-brand-950/50 border border-brand-200/50 dark:border-brand-800/50">by.akram_al_salem</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PANEL 2: Upload Audio File -->
+            <div id="panelUpload" class="hidden p-6 sm:p-8">
+                <!-- Drop Zone -->
+                <div id="dropZone" class="border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-2xl p-8 sm:p-10 text-center transition-all cursor-pointer hover:border-brand-400 hover:bg-brand-50/30 dark:hover:bg-brand-950/20">
+                    <input type="file" id="audioFileInput" accept=".mp3,.wav,.m4a,audio/*" class="hidden">
+                    <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-brand-50 dark:bg-brand-950/50 text-brand-600 dark:text-brand-400 flex items-center justify-center">
+                        <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="17 8 12 3 7 8"></polyline>
+                            <line x1="12" x2="12" y1="3" y2="15"></line>
+                        </svg>
+                    </div>
+                    <h3 class="text-base sm:text-lg font-bold text-slate-800 dark:text-slate-100" data-i18n="dropTitle">اسحب الملف الصوتي وأفلته هنا</h3>
+                    <p class="mt-1 text-sm text-slate-500 dark:text-slate-400" data-i18n="dropSubtitle">أو اضغط لاختيار ملف من جهازك (MP3, WAV, M4A)</p>
+                </div>
+
+                <!-- Selected File Info & Player (Hidden until file selected) -->
+                <div id="filePreview" class="hidden mt-6 p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex flex-col gap-4">
+                    <div class="flex items-center justify-between gap-4">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle>
+                                </svg>
+                            </div>
+                            <div class="min-w-0">
+                                <p id="fileName" class="text-sm font-bold text-slate-800 dark:text-slate-100 truncate">audio.mp3</p>
+                                <p id="fileSize" class="text-xs text-slate-500 dark:text-slate-400">2.4 MB</p>
+                            </div>
+                        </div>
+                        <button id="removeFileBtn" class="p-2 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors cursor-pointer" title="Remove">
+                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line>
+                            </svg>
+                        </button>
+                    </div>
+
+                    <!-- Built-in Audio Player -->
+                    <audio id="audioPlayer" controls class="w-full h-10"></audio>
+
+                    <!-- Simulate Processing Button -->
+                    <button id="processFileBtn" class="w-full py-3 rounded-xl bg-gradient-to-r from-brand-600 to-emerald-600 hover:from-brand-700 hover:to-emerald-700 text-white font-bold text-sm shadow-md shadow-brand-500/20 flex items-center justify-center gap-2 transition-all cursor-pointer">
+                        <svg id="processSpinner" class="w-4 h-4 animate-spin hidden" viewBox="0 0 24 24" fill="none">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+                        </svg>
+                        <span id="processBtnText" data-i18n="processFileBtn">بدء معالجة الملف الصوتي (محاكاة)</span>
+                    </button>
+                </div>
+
+                <!-- Technical Note -->
+                <div class="mt-5 rounded-xl bg-brand-50/70 dark:bg-brand-950/30 border border-brand-100 dark:border-brand-900/50 p-3.5 flex items-start gap-3">
+                    <svg class="w-5 h-5 text-brand-600 dark:text-brand-400 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path>
+                    </svg>
+                    <p class="text-xs sm:text-sm text-brand-900 dark:text-brand-200 leading-relaxed" data-i18n="uploadTechNote">
+                        <strong>ملاحظة تقنية:</strong> التحويل المباشر في المتصفح بدون خادم يعتمد على Web Speech API المخصص للميكروفون الحي. واجهة رفع الملفات الصوتية هنا تتيح لك معاينة الملف وتشغيله، وتقوم بمحاكاة عملية المعالجة لعرض تجربة الاستخدام الكاملة.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Text Output & Controls Area -->
+        <section class="bg-white dark:bg-slate-900 rounded-3xl shadow-sm border border-slate-200/80 dark:border-slate-800 overflow-hidden flex flex-col transition-colors duration-300">
+            <!-- Toolbar -->
+            <div class="px-5 py-3.5 bg-slate-50/80 dark:bg-slate-800/50 border-b border-slate-200/80 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2">
+                    <span class="font-bold text-sm text-slate-800 dark:text-slate-100" data-i18n="outputTitle">النص المُفرّغ</span>
+                    <span id="interimBadge" class="hidden text-[11px] font-semibold px-2 py-0.5 rounded-full bg-brand-100 dark:bg-brand-900/50 text-brand-700 dark:text-brand-300 animate-pulse" data-i18n="listeningNow">جارٍ الاستماع...</span>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <button id="copyBtn" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-brand-400 text-slate-700 dark:text-slate-200 transition-all cursor-pointer">
+                        <svg class="w-4 h-4 text-brand-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect>
+                            <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path>
+                        </svg>
+                        <span data-i18n="btnCopy">نسخ النص</span>
+                    </button>
+
+                    <button id="downloadBtn" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-emerald-400 text-slate-700 dark:text-slate-200 transition-all cursor-pointer">
+                        <svg class="w-4 h-4 text-emerald-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="7 10 12 15 17 10"></polyline>
+                            <line x1="12" x2="12" y1="15" y2="3"></line>
+                        </svg>
+                        <span data-i18n="btnDownload">تحميل TXT</span>
+                    </button>
+
+                    <button id="clearBtn" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-red-400 text-red-600 dark:text-red-400 transition-all cursor-pointer">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path>
+                        </svg>
+                        <span data-i18n="btnClear">مسح</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Textarea -->
+            <div class="relative p-5">
+                <textarea id="transcriptArea" rows="9" class="w-full resize-y bg-transparent text-base sm:text-lg leading-relaxed text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none" placeholder="سيظهر النص هنا فور التحدث أو التعديل مباشرة..."></textarea>
+                <!-- Live Interim Preview Bar -->
+                <div id="interimPreview" class="hidden mt-2 p-2.5 rounded-xl bg-brand-50/70 dark:bg-brand-950/30 text-sm text-brand-700 dark:text-brand-300 italic"></div>
+            </div>
+
+            <!-- Footer Stats Bar -->
+            <div class="px-5 py-3 bg-slate-50/80 dark:bg-slate-800/50 border-t border-slate-200/80 dark:border-slate-800 flex items-center justify-between text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400">
+                <div class="flex items-center gap-4">
+                    <span><strong id="wordCount" class="text-slate-800 dark:text-slate-200">0</strong> <span data-i18n="wordsLabel">كلمة</span></span>
+                    <span><strong id="charCount" class="text-slate-800 dark:text-slate-200">0</strong> <span data-i18n="charsLabel">حرف</span></span>
+                </div>
+                <div class="text-xs opacity-75 font-english">akro.voice engine</div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="mt-auto py-6 border-t border-slate-200/70 dark:border-slate-800/70 text-center text-sm text-slate-500 dark:text-slate-400">
+        <p>© 2026 <span class="font-bold text-slate-700 dark:text-slate-200 font-english">akro.voice</span> — <span data-i18n="footerRights">جميع الحقوق محفوظة</span> <span class="mx-1.5 opacity-40">|</span> <span class="font-semibold text-brand-600 dark:text-brand-400 font-english">by.akram_al_salem</span></p>
+    </footer>
+
+    <!-- Toast Notification Container -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 transform translate-y-4">
+        <div class="px-5 py-3 rounded-2xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-2xl flex items-center gap-2.5 text-sm font-semibold">
+            <svg class="w-4 h-4 text-emerald-400 dark:text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+            <span id="toastMessage">تم النسخ بنجاح!</span>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * akro.voice - Speech to Text Application
+         * Fully self-contained client-side application using Web Speech API & Web Audio API.
+         */
+
+        // --- 1. Translations Dictionary (Arabic & English) ---
+        const translations = {
+            ar: {
+                tagline: "تحويل الصوت إلى نص",
+                heroTitle: "حوّل صوتك إلى نص مكتوب بدقة وسرعة",
+                heroSubtitle: "تحدث مباشرة عبر الميكروفون أو ارفع ملفك الصوتي للحصول على نص فوري باللغتين العربية والإنجليزية.",
+                tabMic: "التسجيل المباشر",
+                tabUpload: "رفع ملف صوتي",
+                warningTitle: "تنبيه بخصوص دعم المتصفح",
+                warningDesc: "متصفحك الحالي لا يدعم تقنية التعرف على الصوت (Web Speech API). يُرجى استخدام Google Chrome أو Microsoft Edge للحصول على أفضل تجربة.",
+                dictationLang: "لغة الإملاء الصوتي:",
+                langArSA: "العربية (السعودية)",
+                langArEG: "العربية (مصر)",
+                langEnUS: "English (US)",
+                statusReady: "جاهز للتسجيل — اضغط على الميكروفون للبدء",
+                statusListening: "جارٍ الاستماع الآن... تحدث بوضوح",
+                statusStopped: "تم إيقاف التسجيل",
+                statusError: "حدث خطأ في الميكروفون أو الأذونات",
+                dropTitle: "اسحب الملف الصوتي وأفلته هنا",
+                dropSubtitle: "أو اضغط لاختيار ملف من جهازك (MP3, WAV, M4A)",
+                processFileBtn: "بدء معالجة الملف الصوتي (محاكاة)",
+                processingText: "جارٍ تحليل الملف الصوتي...",
+                uploadTechNote: "ملاحظة تقنية: التحويل المباشر في المتصفح بدون خادم يعتمد على Web Speech API المخصص للميكروفون الحي. واجهة رفع الملفات الصوتية هنا تتيح لك معاينة الملف وتشغيله، وتقوم بمحاكاة عملية المعالجة لعرض تجربة الاستخدام الكاملة.",
+                outputTitle: "النص المُفرّغ",
+                listeningNow: "جارٍ الاستماع...",
+                btnCopy: "نسخ النص",
+                btnDownload: "تحميل TXT",
+                btnClear: "مسح",
+                placeholder: "سيظهر النص هنا فور التحدث أو التعديل مباشرة...",
+                wordsLabel: "كلمة",
+                charsLabel: "حرف",
+                footerRights: "جميع الحقوق محفوظة",
+                toastCopied: "تم نسخ النص إلى الحافظة بنجاح!",
+                toastEmpty: "لا يوجد نص لتنفيذ هذا الإجراء",
+                toastCleared: "تم مسح النص",
+                toastDownloaded: "تم تحميل الملف النصي",
+                toastSimulated: "تمت محاكاة تفريغ الملف الصوتي بنجاح!",
+                simulatedOutput: "هذا نص تجريبي ناتج عن محاكاة معالجة الملف الصوتي المرفوع عبر واجهة akro.voice. لتحويل الصوت الحقيقي بدقة فورية ومجانية داخل المتصفح، يُرجى استخدام تبويب التسجيل المباشر بالميكروفون.",
+                switchLangLabel: "English"
+            },
+            en: {
+                tagline: "Speech to Text",
+                heroTitle: "Convert Your Voice to Text Instantly",
+                heroSubtitle: "Speak directly via microphone or upload an audio file for real-time Arabic & English transcription.",
+                tabMic: "Live Recording",
+                tabUpload: "Upload Audio",
+                warningTitle: "Browser Compatibility Notice",
+                warningDesc: "Your current browser does not support Web Speech API. Please use Google Chrome or Microsoft Edge for the best experience.",
+                dictationLang: "Dictation Language:",
+                langArSA: "Arabic (Saudi)",
+                langArEG: "Arabic (Egypt)",
+                langEnUS: "English (US)",
+                statusReady: "Ready to record — Click the mic to start",
+                statusListening: "Listening now... Speak clearly",
+                statusStopped: "Recording stopped",
+                statusError: "Microphone or permission error occurred",
+                dropTitle: "Drag & drop your audio file here",
+                dropSubtitle: "Or click to browse from your device (MP3, WAV, M4A)",
+                processFileBtn: "Process Audio File (Simulation)",
+                processingText: "Analyzing audio file...",
+                uploadTechNote: "Technical Note: Serverless browser transcription relies on the Web Speech API designed for live microphone input. The file upload tab lets you preview and play your audio while simulating the transcription workflow.",
+                outputTitle: "Transcribed Text",
+                listeningNow: "Listening...",
+                btnCopy: "Copy Text",
+                btnDownload: "Download TXT",
+                btnClear: "Clear",
+                placeholder: "Your text will appear here as you speak or type...",
+                wordsLabel: "words",
+                charsLabel: "characters",
+                footerRights: "All rights reserved",
+                toastCopied: "Text copied to clipboard!",
+                toastEmpty: "No text available for this action",
+                toastCleared: "Text cleared",
+                toastDownloaded: "Text file downloaded",
+                toastSimulated: "Audio file transcription simulated successfully!",
+                simulatedOutput: "This is a simulated transcription generated by the akro.voice audio upload interface. For real-time, free browser-based transcription, please use the Live Recording tab with your microphone.",
+                switchLangLabel: "العربية"
+            }
+        };
+
+        // --- 2. State Management ---
+        let currentUILang = localStorage.getItem('akro_lang') || 'ar';
+        let currentSpeechLang = 'ar-SA';
+        let isRecording = false;
+        let recognition = null;
+        let audioContext = null;
+        let analyser = null;
+        let mediaStream = null;
+        let animationFrameId = null;
+
+        // --- 3. DOM Elements ---
+        const htmlEl = document.documentElement;
+        const themeToggleBtn = document.getElementById('themeToggleBtn');
+        const langToggleBtn = document.getElementById('langToggleBtn');
+        const langLabel = document.getElementById('langLabel');
+
+        const tabMic = document.getElementById('tabMic');
+        const tabUpload = document.getElementById('tabUpload');
+        const panelMic = document.getElementById('panelMic');
+        const panelUpload = document.getElementById('panelUpload');
+
+        const browserWarning = document.getElementById('browserWarning');
+        const recordBtn = document.getElementById('recordBtn');
+        const micIcon = document.getElementById('micIcon');
+        const stopIcon = document.getElementById('stopIcon');
+        const statusDot = document.getElementById('statusDot');
+        const statusText = document.getElementById('statusText');
+        const interimBadge = document.getElementById('interimBadge');
+        const audioCanvas = document.getElementById('audioCanvas');
+        const canvasCtx = audioCanvas.getContext('2d');
+
+        const speechLangBtns = document.querySelectorAll('.speech-lang-btn');
+        const transcriptArea = document.getElementById('transcriptArea');
+        const interimPreview = document.getElementById('interimPreview');
+        const wordCountEl = document.getElementById('wordCount');
+        const charCountEl = document.getElementById('charCount');
+
+        const copyBtn = document.getElementById('copyBtn');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const clearBtn = document.getElementById('clearBtn');
+
+        // Upload elements
+        const dropZone = document.getElementById('dropZone');
+        const audioFileInput = document.getElementById('audioFileInput');
+        const filePreview = document.getElementById('filePreview');
+        const fileNameEl = document.getElementById('fileName');
+        const fileSizeEl = document.getElementById('fileSize');
+        const audioPlayer = document.getElementById('audioPlayer');
+        const removeFileBtn = document.getElementById('removeFileBtn');
+        const processFileBtn = document.getElementById('processFileBtn');
+        const processSpinner = document.getElementById('processSpinner');
+        const processBtnText = document.getElementById('processBtnText');
+
+        // Toast
+        const toast = document.getElementById('toast');
+        const toastMessage = document.getElementById('toastMessage');
+        let toastTimeout = null;
+
+        // --- 4. Theme Logic (Dark/Light Mode) ---
+        function initTheme() {
+            const savedTheme = localStorage.getItem('akro_theme');
+            if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                htmlEl.classList.add('dark');
+            } else {
+                htmlEl.classList.remove('dark');
+            }
+        }
+
+        themeToggleBtn.addEventListener('click', () => {
+            htmlEl.classList.toggle('dark');
+            localStorage.setItem('akro_theme', htmlEl.classList.contains('dark') ? 'dark' : 'light');
+            drawIdleWave();
+        });
+
+        // --- 5. Language & RTL/LTR Logic ---
+        function applyLanguage(lang) {
+            currentUILang = lang;
+            localStorage.setItem('akro_lang', lang);
+
+            htmlEl.setAttribute('lang', lang);
+            htmlEl.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
+
+            const dict = translations[lang];
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                if (dict[key]) {
+                    if (key === 'uploadTechNote') {
+                        el.innerHTML = dict[key];
+                    } else {
+                        el.textContent = dict[key];
+                    }
+                }
+            });
+
+            langLabel.textContent = dict.switchLangLabel;
+            transcriptArea.setAttribute('placeholder', dict.placeholder);
+            document.title = lang === 'ar' ? 'akro.voice | تحويل الصوت إلى نص' : 'akro.voice | Speech to Text';
+
+            if (!isRecording) {
+                statusText.textContent = dict.statusReady;
+            } else {
+                statusText.textContent = dict.statusListening;
+            }
+        }
+
+        langToggleBtn.addEventListener('click', () => {
+            applyLanguage(currentUILang === 'ar' ? 'en' : 'ar');
+        });
+
+        // --- 6. Tabs Switching ---
+        tabMic.addEventListener('click', () => {
+            tabMic.className = 'flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all bg-white dark:bg-slate-900 text-brand-600 dark:text-brand-400 shadow-sm cursor-pointer';
+            tabUpload.className = 'flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer';
+            panelMic.classList.remove('hidden');
+            panelUpload.classList.add('hidden');
+            resizeCanvas();
+        });
+
+        tabUpload.addEventListener('click', () => {
+            tabUpload.className = 'flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all bg-white dark:bg-slate-900 text-brand-600 dark:text-brand-400 shadow-sm cursor-pointer';
+            tabMic.className = 'flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer';
+            panelUpload.classList.remove('hidden');
+            panelMic.classList.add('hidden');
+            if (isRecording) stopRecording();
+        });
+
+        // --- 7. Dictation Language Selection ---
+        speechLangBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                speechLangBtns.forEach(b => {
+                    b.className = 'speech-lang-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition-all bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-brand-300 cursor-pointer';
+                });
+                btn.className = 'speech-lang-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition-all bg-brand-50 dark:bg-brand-950/50 border-brand-500 text-brand-700 dark:text-brand-300 cursor-pointer';
+                
+                currentSpeechLang = btn.getAttribute('data-speech-lang');
+                if (recognition) {
+                    recognition.lang = currentSpeechLang;
+                    if (isRecording) {
+                        recognition.stop();
+                        setTimeout(() => {
+                            try { recognition.start(); } catch(e) {}
+                        }, 200);
+                    }
+                }
+            });
+        });
+
+        // --- 8. Canvas Audio Visualizer ---
+        function resizeCanvas() {
+            const rect = audioCanvas.parentElement.getBoundingClientRect();
+            audioCanvas.width = rect.width || 300;
+            audioCanvas.height = rect.height || 48;
+            if (!isRecording) drawIdleWave();
+        }
+
+        function drawIdleWave() {
+            const w = audioCanvas.width;
+            const h = audioCanvas.height;
+            canvasCtx.clearRect(0, 0, w, h);
+            const barCount = 32;
+            const gap = w / barCount;
+            const isDark = htmlEl.classList.contains('dark');
+            canvasCtx.fillStyle = isDark ? 'rgba(99, 102, 241, 0.25)' : 'rgba(99, 102, 241, 0.35)';
+
+            for (let i = 0; i < barCount; i++) {
+                const barH = 4;
+                const x = i * gap + gap * 0.25;
+                const y = (h - barH) / 2;
+                canvasCtx.beginPath();
+                canvasCtx.roundRect(x, y, gap * 0.5, barH, 4);
+                canvasCtx.fill();
+            }
+        }
+
+        async function startVisualizer() {
+            try {
+                mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                const source = audioContext.createMediaStreamSource(mediaStream);
+                analyser = audioContext.createAnalyser();
+                analyser.fftSize = 64;
+                source.connect(analyser);
+
+                const bufferLength = analyser.frequencyBinCount;
+                const dataArray = new Uint8Array(bufferLength);
+
+                const render = () => {
+                    if (!isRecording) return;
+                    animationFrameId = requestAnimationFrame(render);
+                    analyser.getByteFrequencyData(dataArray);
+
+                    const w = audioCanvas.width;
+                    const h = audioCanvas.height;
+                    canvasCtx.clearRect(0, 0, w, h);
+
+                    const barCount = bufferLength;
+                    const gap = w / barCount;
+
+                    const gradient = canvasCtx.createLinearGradient(0, 0, w, 0);
+                    gradient.addColorStop(0, '#6366f1');
+                    gradient.addColorStop(0.5, '#10b981');
+                    gradient.addColorStop(1, '#6366f1');
+                    canvasCtx.fillStyle = gradient;
+
+                    for (let i = 0; i < barCount; i++) {
+                        const value = dataArray[i] / 255;
+                        const barH = Math.max(4, value * (h - 6));
+                        const x = i * gap + gap * 0.2;
+                        const y = (h - barH) / 2;
+                        canvasCtx.beginPath();
+                        canvasCtx.roundRect(x, y, gap * 0.6, barH, 4);
+                        canvasCtx.fill();
+                    }
+                };
+                render();
+            } catch (err) {
+                console.warn('Visualizer fallback (mic stream error):', err);
+            }
+        }
+
+        function stopVisualizer() {
+            if (animationFrameId) cancelAnimationFrame(animationFrameId);
+            if (mediaStream) {
+                mediaStream.getTracks().forEach(track => track.stop());
+                mediaStream = null;
+            }
+            if (audioContext && audioContext.state !== 'closed') {
+                audioContext.close().catch(() => {});
+                audioContext = null;
+            }
+            drawIdleWave();
+        }
+
+        // --- 9. Web Speech API Setup ---
+        function initSpeechRecognition() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) {
+                browserWarning.classList.remove('hidden');
+                recordBtn.disabled = true;
+                recordBtn.classList.add('opacity-50', 'cursor-not-allowed');
+                return;
+            }
+
+            recognition = new SpeechRecognition();
+            recognition.continuous = true;
+            recognition.interimResults = true;
+            recognition.lang = currentSpeechLang;
+
+            recognition.onstart = () => {
+                isRecording = true;
+                updateRecordingUI(true);
+                startVisualizer();
+            };
+
+            recognition.onresult = (event) => {
+                let interimTranscript = '';
+                let finalTranscriptChunk = '';
+
+                for (let i = event.resultIndex; i < event.results.length; ++i) {
+                    const transcript = event.results[i][0].transcript;
+                    if (event.results[i].isFinal) {
+                        finalTranscriptChunk += transcript + ' ';
+                    } else {
+                        interimTranscript += transcript;
+                    }
+                }
+
+                if (finalTranscriptChunk) {
+                    const currentVal = transcriptArea.value;
+                    transcriptArea.value = currentVal + (currentVal && !currentVal.endsWith(' ') ? ' ' : '') + finalTranscriptChunk;
+                    updateStats();
+                    transcriptArea.scrollTop = transcriptArea.scrollHeight;
+                }
+
+                if (interimTranscript) {
+                    interimPreview.textContent = interimTranscript;
+                    interimPreview.classList.remove('hidden');
+                } else {
+                    interimPreview.classList.add('hidden');
+                }
+            };
+
+            recognition.onerror = (event) => {
+                console.error('Speech recognition error:', event.error);
+                if (event.error !== 'no-speech') {
+                    statusText.textContent = `${translations[currentUILang].statusError} (${event.error})`;
+                }
+            };
+
+            recognition.onend = () => {
+                isRecording = false;
+                updateRecordingUI(false);
+                interimPreview.classList.add('hidden');
+                stopVisualizer();
+            };
+        }
+
+        function updateRecordingUI(active) {
+            const dict = translations[currentUILang];
+            if (active) {
+                recordBtn.classList.remove('from-brand-500', 'to-brand-600', 'hover:from-brand-600', 'hover:to-brand-700', 'shadow-brand-500/30');
+                recordBtn.classList.add('from-red-500', 'to-rose-600', 'hover:from-red-600', 'hover:to-rose-700', 'shadow-red-500/40', 'recording-active');
+                micIcon.classList.add('hidden');
+                stopIcon.classList.remove('hidden');
+                statusDot.className = 'w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse';
+                statusText.textContent = dict.statusListening;
+                interimBadge.classList.remove('hidden');
+            } else {
+                recordBtn.classList.add('from-brand-500', 'to-brand-600', 'hover:from-brand-600', 'hover:to-brand-700', 'shadow-brand-500/30');
+                recordBtn.classList.remove('from-red-500', 'to-rose-600', 'hover:from-red-600', 'hover:to-rose-700', 'shadow-red-500/40', 'recording-active');
+                micIcon.classList.remove('hidden');
+                stopIcon.classList.add('hidden');
+                statusDot.className = 'w-2.5 h-2.5 rounded-full bg-slate-300 dark:bg-slate-600';
+                statusText.textContent = dict.statusStopped;
+                interimBadge.classList.add('hidden');
+            }
+        }
+
+        function startRecording() {
+            if (!recognition) return;
+            try {
+                recognition.lang = currentSpeechLang;
+                recognition.start();
+            } catch (e) {
+                console.warn(e);
+            }
+        }
+
+        function stopRecording() {
+            if (!recognition) return;
+            try {
+                recognition.stop();
+            } catch (e) {
+                console.warn(e);
+            }
+        }
+
+        recordBtn.addEventListener('click', () => {
+            if (isRecording) {
+                stopRecording();
+            } else {
+                startRecording();
+            }
+        });
+
+        // --- 10. File Upload & Simulation ---
+        dropZone.addEventListener('click', () => audioFileInput.click());
+
+        ['dragenter', 'dragover'].forEach(evtName => {
+            dropZone.addEventListener(evtName, (e) => {
+                e.preventDefault();
+                dropZone.classList.add('drag-over');
+            });
+        });
+
+        ['dragleave', 'drop'].forEach(evtName => {
+            dropZone.addEventListener(evtName, (e) => {
+                e.preventDefault();
+                dropZone.classList.remove('drag-over');
+            });
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            const files = e.dataTransfer.files;
+            if (files.length > 0) handleSelectedFile(files[0]);
+        });
+
+        audioFileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) handleSelectedFile(e.target.files[0]);
+        });
+
+        function handleSelectedFile(file) {
+            fileNameEl.textContent = file.name;
+            fileSizeEl.textContent = (file.size / (1024 * 1024)).toFixed(2) + ' MB';
+            const objectUrl = URL.createObjectURL(file);
+            audioPlayer.src = objectUrl;
+            filePreview.classList.remove('hidden');
+        }
+
+        removeFileBtn.addEventListener('click', () => {
+            audioFileInput.value = '';
+            audioPlayer.pause();
+            audioPlayer.src = '';
+            filePreview.classList.add('hidden');
+        });
+
+        processFileBtn.addEventListener('click', () => {
+            const dict = translations[currentUILang];
+            processFileBtn.disabled = true;
+            processSpinner.classList.remove('hidden');
+            processBtnText.textContent = dict.processingText;
+
+            setTimeout(() => {
+                const currentVal = transcriptArea.value.trim();
+                transcriptArea.value = (currentVal ? currentVal + '\n\n' : '') + dict.simulatedOutput;
+                updateStats();
+                processFileBtn.disabled = false;
+                processSpinner.classList.add('hidden');
+                processBtnText.textContent = dict.processFileBtn;
+                showToast(dict.toastSimulated);
+            }, 1500);
+        });
+
+        // --- 11. Text Utilities & Controls ---
+        function updateStats() {
+            const text = transcriptArea.value.trim();
+            charCountEl.textContent = transcriptArea.value.length;
+            wordCountEl.textContent = text ? text.split(/\s+/).length : 0;
+        }
+
+        transcriptArea.addEventListener('input', updateStats);
+
+        function showToast(msg) {
+            toastMessage.textContent = msg;
+            toast.classList.remove('opacity-0', 'translate-y-4');
+            toast.classList.add('opacity-100', 'translate-y-0');
+            if (toastTimeout) clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.remove('opacity-100', 'translate-y-0');
+                toast.classList.add('opacity-0', 'translate-y-4');
+            }, 2600);
+        }
+
+        copyBtn.addEventListener('click', () => {
+            const dict = translations[currentUILang];
+            if (!transcriptArea.value.trim()) {
+                showToast(dict.toastEmpty);
+                return;
+            }
+            transcriptArea.select();
+            try {
+                document.execCommand('copy');
+                showToast(dict.toastCopied);
+            } catch (err) {
+                console.error('Copy failed', err);
+            }
+            window.getSelection().removeAllRanges();
+        });
+
+        downloadBtn.addEventListener('click', () => {
+            const dict = translations[currentUILang];
+            const content = transcriptArea.value;
+            if (!content.trim()) {
+                showToast(dict.toastEmpty);
+                return;
+            }
+            const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `akro-voice-transcript-${Date.now()}.txt`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast(dict.toastDownloaded);
+        });
+
+        clearBtn.addEventListener('click', () => {
+            const dict = translations[currentUILang];
+            if (!transcriptArea.value) return;
+            transcriptArea.value = '';
+            interimPreview.classList.add('hidden');
+            updateStats();
+            showToast(dict.toastCleared);
+        });
+
+        // --- 12. Initialization ---
+        window.addEventListener('resize', resizeCanvas);
+        window.addEventListener('load', () => {
+            initTheme();
+            applyLanguage(currentUILang);
+            initSpeechRecognition();
+            resizeCanvas();
+            updateStats();
+        });
+    </script>
+</body>
+</html>
